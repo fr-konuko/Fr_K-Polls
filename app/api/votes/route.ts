@@ -2,10 +2,11 @@ import { FieldValue } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
 import { ballotId } from "@/lib/ballot";
 import { getAdminDb } from "@/lib/firebase/admin";
-import { apiError, enforceSameOrigin, HttpError } from "@/lib/http";
+import { apiError, enforceSameOrigin, getRequestOrigin, HttpError } from "@/lib/http";
 import { voteSchema } from "@/lib/validation";
 import { accountVoterId } from "@/lib/voter-identity";
 import { requireVoterSession } from "@/lib/voter-session";
+import { verifyVoteChallenge } from "@/lib/turnstile";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,7 @@ export async function POST(request: NextRequest) {
     enforceSameOrigin(request);
     const voter = await requireVoterSession();
     const input = voteSchema.parse(await request.json());
+    await verifyVoteChallenge(input.turnstileToken, new URL(getRequestOrigin(request)).hostname);
     const voterId = accountVoterId(voter.uid);
 
     const db = getAdminDb();

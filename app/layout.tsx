@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { BrandLogo } from "@/components/BrandLogo";
 import { VoterAuthProvider } from "@/components/VoterAuth";
+import { CookieNotice } from "@/components/CookieNotice";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -46,10 +47,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/reports">Reports</Link>
               <Link href="/blog">Polling guide</Link>
               <Link href="/services">Platform</Link>
+              <Link href="/cookies">Cookies</Link>
               <Link className="button contact-cta" href="/contact">Let’s talk <span aria-hidden="true">↗</span></Link>
             </nav>
           </div>
           <div className="shell"><div className="footer-bottom"><span>© {new Date().getFullYear()} JR Africa</span><span>Voluntary opinion polling · Not official election results</span></div></div>
+          <div className="shell cookie-notice-control"><CookieNotice /></div>
         </footer>
         </VoterAuthProvider>
       </body>

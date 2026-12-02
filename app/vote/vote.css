@@ -1,0 +1,41 @@
+.vote-page { max-width:860px; }
+.ballot-page-heading h1 { margin:0 0 1.25rem; font-size:1.75rem; }
+.ballot-workspace { gap:1.25rem; }
+.ballot-poll-control { display:grid; grid-template-columns:minmax(0,1fr) minmax(12rem,16rem); align-items:center; gap:1.25rem; padding-bottom:1rem; border-bottom:1px solid var(--line); }
+.ballot-poll-control.is-single-poll { grid-template-columns:1fr; }
+.ballot-open-label { display:flex; margin-bottom:.4rem; align-items:center; gap:.4rem; color:var(--green); font-size:.75rem; }
+.ballot-open-label>span { width:.4rem; height:.4rem; border-radius:50%; background:currentColor; }
+.ballot-poll-control h2 { margin:0; font-size:1.2rem; overflow-wrap:anywhere; }
+.ballot-poll-control p { margin:.4rem 0 0; color:var(--muted); font-size:.8125rem; }
+.ballot-poll-control .ballot-poll-meta { font-size:.75rem; }
+.ballot-main { display:grid; min-width:0; gap:1.5rem; }
+.ballot-position { min-width:0; }
+.ballot-position-heading { display:flex; margin-bottom:.75rem; align-items:center; justify-content:space-between; gap:1rem; }
+.ballot-position-heading h2 { margin:0; font-size:1rem; }
+.ballot-position-heading p { margin:.2rem 0 0; color:var(--muted); font-size:.75rem; }
+.ballot-recorded-label { display:inline-flex; align-items:center; gap:.3rem; color:var(--green); font-size:.75rem; }
+.ballot-recorded-label svg { width:1rem; height:1rem; }
+.ballot-candidate-list { margin:0; padding:0; overflow:hidden; border:1px solid var(--line); border-radius:.5rem; background:var(--paper); list-style:none; }
+.ballot-candidate-list>li+li { border-top:1px solid var(--line); }
+.ballot-candidate { display:flex; min-width:0; padding:.65rem 1rem; align-items:center; justify-content:space-between; gap:1rem; }
+.ballot-candidate:has(button:enabled):hover { background:var(--faint); }
+.ballot-candidate-identity { display:flex; min-width:0; align-items:center; gap:.75rem; }
+.ballot-candidate .candidate-photo { width:2.5rem; height:2.5rem; flex:0 0 2.5rem; border-radius:.3rem; object-position:center 25%; }
+.ballot-candidate .candidate-initials { color:var(--muted); background:var(--faint); font-size:.8125rem; font-weight:500; }
+.ballot-candidate-name { min-width:0; }
+.ballot-candidate-name h3 { margin:0; font-size:1rem; font-weight:600; line-height:1.4; overflow-wrap:anywhere; }
+.ballot-candidate .ballot-candidate-select { min-width:5.5rem; min-height:2.75rem; padding:.5rem .75rem; flex-shrink:0; border:1px solid var(--line); color:var(--ink); background:var(--paper); font-size:.8125rem; }
+.ballot-candidate-select:enabled:hover { border-color:var(--accent); color:#181e4b; background:var(--accent); filter:none; }
+.ballot-candidate .ballot-candidate-select:disabled { color:var(--muted); opacity:1; }
+.ballot-candidate.is-recorded { background:color-mix(in srgb,var(--paper) 95%,var(--green)); }
+.ballot-candidate .ballot-candidate-select.is-recorded:disabled { color:var(--green); border-color:var(--green); background:transparent; }
+.ballot-results-link { justify-self:start; font-size:.875rem; }
+.ballot-loading { padding-block:1rem; }
+.ballot-loading strong { font-size:.875rem; }
+.ballot-loading p { margin:.4rem 0 0; color:var(--muted); font-size:.8125rem; }
+.ballot-opinion-note { margin:1.25rem 0 0; color:var(--muted); font-size:.75rem; }
+.vote-page .poll-share { padding-block:.75rem; }
+.vote-page .poll-share>div>p { display:none; }
+.vote-page .confirmation-candidate .candidate-photo { display:grid; width:3rem; height:3rem; margin-top:0; flex-basis:3rem; place-items:center; font-size:1rem; }
+@media (max-width:600px) { .ballot-poll-control { grid-template-columns:1fr; } .ballot-candidate { padding:.6rem .75rem; gap:.65rem; } .ballot-candidate-identity { gap:.6rem; } .ballot-candidate-name h3 { font-size:.9375rem; } .ballot-candidate .ballot-candidate-select { min-width:4.5rem; padding-inline:.6rem; } }
+@media print { .ballot-candidate-select { display:none !important; } }

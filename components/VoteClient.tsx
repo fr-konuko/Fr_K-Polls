@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useVoterAuth } from "@/components/VoterAuth";
 import { CandidatePhoto } from "@/components/CandidatePhoto";
+import { BallotCandidate } from "@/components/BallotCandidate";
 import { PollVoteLink } from "@/components/PollVoteLink";
 import { CheckIcon } from "@/components/Icons";
 import { StatusMessage } from "@/components/StatusMessage";
+import { VoteVerification } from "@/components/VoteVerification";
 import type { Aspirant, Poll, PollResults } from "@/lib/types";
+import { POSITIONS } from "@/lib/types";
 
 class RequestError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -37,6 +40,7 @@ export function VoteClient() {
   const [busy, setBusy] = useState("");
   const [loading, setLoading] = useState(true);
   const [pendingCandidate, setPendingCandidate] = useState<Aspirant | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
   const confirmation = useRef<HTMLDialogElement>(null);
   const requestGeneration = useRef(0);
   const [statusIdentity, setStatusIdentity] = useState<string | null>(null);
@@ -50,15 +54,17 @@ export function VoteClient() {
         if (requested && !nextPolls.some((poll) => poll.id === requested)) {
           setMessage("The linked poll is not open for voting or is no longer available. Choose an active poll to continue.");
           setTone("error");
+          setLoading(false);
           return;
         }
         setPollId(requested || nextPolls[0]?.id || "");
+        if (!nextPolls.length) setLoading(false);
       })
       .catch((error: Error) => {
         setMessage(error.message);
         setTone("error");
-      })
-      .finally(() => setLoading(false));
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -84,6 +90,7 @@ export function VoteClient() {
           window.history.replaceState(null, "", url);
           const candidate = results.aspirants.find((item) => item.id === requestedCandidate);
           if (candidate && !status.votedPositions.includes(candidate.position)) {
+            setTurnstileToken("");
             setPendingCandidate(candidate);
             confirmation.current?.showModal();
           } else if (!candidate) {
@@ -103,13 +110,21 @@ export function VoteClient() {
 
   const groups = useMemo(() => {
     const grouped = new Map<string, Aspirant[]>();
-    for (const aspirant of data?.aspirants ?? []) {
+    const aspirants = [...(data?.aspirants ?? [])].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id));
+    for (const aspirant of aspirants) {
       grouped.set(aspirant.position, [...(grouped.get(aspirant.position) ?? []), aspirant]);
     }
-    return grouped;
+    return new Map([...grouped].sort(([a], [b]) => {
+      const first = POSITIONS.findIndex((position) => position === a);
+      const second = POSITIONS.findIndex((position) => position === b);
+      return (first < 0 ? POSITIONS.length : first) - (second < 0 ? POSITIONS.length : second);
+    }));
   }, [data]);
 
-  async function vote(aspirant: Aspirant) {
+  const completedCount = statusCurrent ? [...groups.keys()].filter((position) => votedPositions.includes(position)).length : 0;
+  const aspirantCount = data?.aspirants.length ?? 0;
+
+  async function vote(aspirant: Aspirant, token: string) {
     const generation = requestGeneration.current;
     setBusy(aspirant.id);
     setMessage("");
@@ -117,7 +132,7 @@ export function VoteClient() {
       await getJson("/api/votes", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ pollId, aspirantId: aspirant.id }),
+        body: JSON.stringify({ pollId, aspirantId: aspirant.id, turnstileToken: token }),
       });
       if (generation !== requestGeneration.current) return;
       setVotedPositions((positions) => [...new Set([...positions, aspirant.position])]);
@@ -146,15 +161,16 @@ export function VoteClient() {
   }
 
   return (
-    <section className="poll-workspace">
-      <div className="poll-control">
+    <section className="poll-workspace ballot-workspace" aria-label="Voting ballot">
+      <div className={`ballot-poll-control${polls.length === 1 && pollId ? " is-single-poll" : ""}`}>
         <div>
-          <span className="control-label">Current poll</span>
-          <strong>{data?.poll.name ?? (loading ? "Loading open polls…" : "Choose a poll")}</strong>
+          <span className="ballot-open-label"><span aria-hidden="true" />{pollId ? "Voting is open" : "Public opinion poll"}</span>
+          <h2>{data?.poll.name ?? (loading ? "Loading open polls…" : "Choose a poll")}</h2>
           {data?.poll.description && <p>{data.poll.description}</p>}
+          {data && <p className="ballot-poll-meta">{aspirantCount} {aspirantCount === 1 ? "aspirant" : "aspirants"}</p>}
         </div>
-        <label className="select-field" htmlFor="poll">
-          <span>Select an open poll</span>
+        {(polls.length > 1 || !pollId) && <label className="select-field" htmlFor="poll">
+          <span>Choose your poll</span>
           <select
             id="poll"
             value={pollId}
@@ -176,78 +192,46 @@ export function VoteClient() {
             {polls.length > 0 && !pollId && <option value="" disabled>Select an active poll</option>}
             {polls.map((poll) => <option value={poll.id} key={poll.id}>{poll.name}</option>)}
           </select>
-        </label>
+        </label>}
       </div>
-      {!authLoading && (
-        <div className="voter-prompt">
-          {user ? <p>Voting as <strong>{user.name}</strong>. One vote per account for each position.</p>
-            : <><p>Browse freely. Sign in with Google when you are ready to submit a vote.</p><Link href={`/login?poll=${encodeURIComponent(pollId)}`}>Sign in to vote</Link></>}
-        </div>
-      )}
-      {loading && <p className="notice notice-info" role="status">Loading the ballot…</p>}
-      {data && groups.size > 0 && (
-        <div className="ballot-progress"><strong>{statusCurrent ? votedPositions.length : 0} of {groups.size} positions completed</strong><span>Review your choice before confirming. Recorded votes cannot be changed.</span></div>
-      )}
       <StatusMessage message={message} tone={tone} />
-      {pollId && statusCurrent && votedPositions.length > 0 && (
-        <div className="vote-results-action">
-          <Link className="button button-primary" href={`/results?poll=${encodeURIComponent(pollId)}`}>
-            View results
-          </Link>
-        </div>
-      )}
+      {loading && <div className="ballot-loading" role="status"><strong>Preparing your ballot…</strong><p>Loading aspirants and checking your voting status.</p></div>}
       {!loading && !polls.length && (
         <div className="empty-panel">
           <strong>No open polls right now</strong>
           <p>There are no active polls right now. Check back shortly.</p>
         </div>
       )}
-      {[...groups.entries()].map(([position, aspirants], positionIndex) => {
-        const voted = statusCurrent && votedPositions.includes(position);
-        const votedAspirantId = statusCurrent ? votedAspirants[position] : undefined;
-        return (
-          <section className="position-block" key={position}>
-            <div className="position-heading">
-              <span>{String(positionIndex + 1).padStart(2, "0")}</span>
-              <div><small>Choose one candidate</small><h2>{position}</h2></div>
-              <strong className={voted ? "completion is-complete" : "completion"}>
-                {voted ? <><CheckIcon /> Complete</> : "Choose one"}
-              </strong>
-            </div>
-            <div className="candidate-grid">
-              {aspirants.map((aspirant) => {
-                const selected = votedAspirantId === aspirant.id;
-                return (
-                  <article className={voted ? `candidate-card is-locked${selected ? " is-selected" : ""}` : "candidate-card"} key={aspirant.id}>
-                    <div className="candidate">
-                      <CandidatePhoto name={aspirant.name} url={aspirant.imageUrl} />
-                      <div className="candidate-main">
-                        <h3>{aspirant.name}</h3>
-                        <span>{position}</span>
-                      </div>
-                    </div>
-                    <button
-                      className={selected ? "candidate-action is-selected" : "candidate-action"}
-                      disabled={voted || Boolean(busy) || authLoading || authBusy || !statusCurrent}
-                      onClick={() => {
+      {data && groups.size > 0 && !loading && (
+          <div className="ballot-main">
+            {[...groups.entries()].map(([position, aspirants], positionIndex) => {
+              const voted = statusCurrent && votedPositions.includes(position);
+              const votedAspirantId = statusCurrent ? votedAspirants[position] : undefined;
+              return (
+                <section className="ballot-position" id={`ballot-position-${positionIndex}`} aria-labelledby={`ballot-position-title-${positionIndex}`} key={position}>
+                  <header className="ballot-position-heading">
+                    <div><h2 id={`ballot-position-title-${positionIndex}`}>{position}</h2><p>Aspirants · A–Z</p></div>
+                    {voted && <span className="ballot-recorded-label"><CheckIcon /> Vote recorded</span>}
+                  </header>
+                  <ul className="ballot-candidate-list" aria-labelledby={`ballot-position-title-${positionIndex}`}>
+                    {aspirants.map((aspirant) => <li key={aspirant.id}><BallotCandidate aspirant={aspirant} completed={voted} selected={votedAspirantId === aspirant.id}
+                      disabled={Boolean(busy) || authLoading || authBusy || !statusCurrent} busy={busy === aspirant.id}
+                      onSelect={() => {
                         if (!user) {
                           router.push(`/login?poll=${encodeURIComponent(pollId)}&candidate=${encodeURIComponent(aspirant.id)}`);
                           return;
                         }
+                        setTurnstileToken("");
                         setPendingCandidate(aspirant);
                         confirmation.current?.showModal();
-                      }}
-                    >
-                      <span>{voted ? selected ? "Your selection" : "Already voted" : busy === aspirant.id ? "Recording…" : "Select candidate"}</span>
-                      {voted && selected ? <CheckIcon /> : null}
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+                      }} /></li>)}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+      )}
+      {completedCount > 0 && <Link className="ballot-results-link" href={`/results?poll=${encodeURIComponent(pollId)}`}>View poll results</Link>}
       {data && !loading && groups.size === 0 && <div className="empty-panel"><strong>No candidates are listed</strong><p>Please check back later or choose another open poll.</p></div>}
       {pollId && <PollVoteLink key={pollId} pollId={pollId} pollName={polls.find((poll) => poll.id === pollId)?.name} />}
       <dialog ref={confirmation} className="poll-share-dialog confirm-vote-dialog" aria-labelledby="confirm-vote-title" onClose={() => setPendingCandidate(null)}>
@@ -258,7 +242,8 @@ export function VoteClient() {
           {user && <p className="muted">Voting as {user.name}</p>}
           <div className="confirmation-candidate"><CandidatePhoto name={pendingCandidate.name} url={pendingCandidate.imageUrl} /><div><strong>{pendingCandidate.name}</strong><span>{pendingCandidate.position}</span></div></div>
           <p className="confirmation-note">Your choice will be recorded for this position. You cannot change it after confirming.</p>
-          <div className="dialog-actions"><button type="button" className="button-secondary" onClick={() => confirmation.current?.close()}>Go back</button><button type="button" className="button-primary" disabled={!user || authBusy || !statusCurrent || Boolean(busy)} onClick={() => { const candidate = pendingCandidate; confirmation.current?.close(); void vote(candidate); }}>Confirm vote</button></div>
+          {user && <VoteVerification key={`${pollId}:${user.uid}:${pendingCandidate.id}`} onToken={setTurnstileToken} />}
+          <div className="dialog-actions"><button type="button" className="button-secondary" onClick={() => confirmation.current?.close()}>Go back</button><button type="button" className="button-primary" disabled={!user || authBusy || !statusCurrent || Boolean(busy) || !turnstileToken} onClick={() => { const candidate = pendingCandidate; const token = turnstileToken; setTurnstileToken(""); confirmation.current?.close(); void vote(candidate, token); }}>Confirm vote</button></div>
         </>}
       </dialog>
     </section>

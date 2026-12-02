@@ -71,6 +71,40 @@ ignored. The duplicate check and vote increment run in one Firestore transaction
 `GET /api/votes/status` reads only the signed-in account's ballots, with no-store
 responses. Names and emails are not included in vote documents or public results.
 
+## Human verification before voting
+
+Voting requires both a verified Google voter session and a Cloudflare Turnstile
+check in the vote confirmation dialog. Each vote sends a fresh token to
+`POST /api/votes`; the server verifies it with Cloudflare before accessing the
+database. Expired, invalid, and already-redeemed tokens fail verification. The
+existing account-based duplicate-vote transaction remains in place.
+
+For production, create a **Managed** Turnstile widget in your Cloudflare dashboard,
+add the website's hostnames, and configure:
+
+```dotenv
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=your-public-site-key
+TURNSTILE_SECRET_KEY=your-server-only-secret-key
+TURNSTILE_ALLOWED_HOSTNAMES=your-domain.example,www.your-domain.example
+```
+
+Rebuild/redeploy after changing the public site key. The server checks the `vote`
+action and requires the verified hostname to match both the request hostname and
+the configured allowlist. Missing configuration, test secrets in production, and
+Cloudflare outages block vote submission. Never expose the secret using a
+`NEXT_PUBLIC_` variable.
+
+During `npm run dev`, leaving the keys unset uses Cloudflare's documented
+interactive test site key and passing test secret. This previews the interface
+and server verification flow; it does **not** provide real bot protection. Dummy
+responses use `example.com` and omit the action; these exceptions apply only to
+test keys in development. To test real protection locally, configure real keys,
+add `localhost` to a separate development widget, and set
+`TURNSTILE_ALLOWED_HOSTNAMES=localhost`. Production should use a separate widget
+without local hostnames.
+
+Official setup: https://developers.cloudflare.com/turnstile/get-started/
+
 ## Create an administrator
 
 Have the user sign in with Google, or create an Email/Password user in Firebase

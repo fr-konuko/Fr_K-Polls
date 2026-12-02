@@ -16,11 +16,11 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline' https://apis.google.com${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+      `script-src 'self' 'unsafe-inline' https://apis.google.com https://challenges.cloudflare.com${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
       `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.web.app ${authOrigin}`,
-      `frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com ${authOrigin}`,
+      `frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com https://challenges.cloudflare.com ${authOrigin}`,
       "font-src 'self' data:",
       "frame-ancestors 'none'",
       "base-uri 'self'",

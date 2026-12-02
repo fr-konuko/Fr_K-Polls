@@ -5,22 +5,25 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { VoterAccount } from "@/components/VoterAccount";
+import { getSavedTheme, rememberTheme, subscribeCookieChoice } from "@/lib/cookie-preferences";
 
 export function SiteHeader() {
   const pathname = usePathname();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const resources = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    try {
-      const theme = window.localStorage.getItem("frk-polls-theme");
-      if (theme === "dark") document.documentElement.dataset.theme = "dark";
-    } catch { /* Use the default theme if storage is unavailable. */ }
+    function restoreTheme() {
+      const theme = getSavedTheme();
+      if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+    }
+    restoreTheme();
+    return subscribeCookieChoice(restoreTheme);
   }, []);
 
   function toggleTheme() {
     const isDark = document.documentElement.dataset.theme !== "dark";
     document.documentElement.dataset.theme = isDark ? "dark" : "light";
-    try { window.localStorage.setItem("frk-polls-theme", isDark ? "dark" : "light"); } catch { /* Theme still works for this visit. */ }
+    rememberTheme(isDark ? "dark" : "light");
   }
 
   function closeNavigation() {

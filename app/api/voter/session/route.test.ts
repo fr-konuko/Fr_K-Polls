@@ -41,6 +41,16 @@ describe("voter login and logout", () => {
     expect(await response.json()).toEqual({ user: { uid: token.uid, email: token.email, name: token.name } });
   });
 
+  it("signs in through localhost when the server listens on 0.0.0.0", async () => {
+    const response = await POST(new NextRequest("http://0.0.0.0:3000/api/voter/session", {
+      method: "POST", headers: { host: "localhost:3000", origin: "http://localhost:3000", "content-type": "application/json" },
+      body: JSON.stringify({ idToken: "signed-id-token" }),
+    }));
+    expect(response.status).toBe(200);
+    expect(mocks.verify).toHaveBeenCalledWith("signed-id-token", true);
+    expect(response.cookies.get("jr_voter_session")?.value).toBe("signed-session");
+  });
+
   it.each([
     { ...token, firebase: { sign_in_provider: "password" }, admin: true },
     { ...token, email_verified: false },

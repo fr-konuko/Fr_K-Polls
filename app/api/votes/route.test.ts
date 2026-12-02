@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const mocks = vi.hoisted(() => ({ requireVoter: vi.fn(), getDb: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), runTransaction: vi.fn() }));
+const mocks = vi.hoisted(() => ({ verifyChallenge: vi.fn(), requireVoter: vi.fn(), getDb: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), runTransaction: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/firebase/admin", () => ({ getAdminDb: mocks.getDb }));
 vi.mock("@/lib/voter-session", () => ({ requireVoterSession: mocks.requireVoter }));
+vi.mock("@/lib/turnstile", () => ({ verifyVoteChallenge: mocks.verifyChallenge }));
 
 import { POST } from "./route";
 import { HttpError } from "@/lib/http";
@@ -14,7 +15,7 @@ import { accountVoterId } from "@/lib/voter-identity";
 function request(extra = {}, origin = "http://localhost:3000") {
   return new NextRequest("http://localhost:3000/api/votes", {
     method: "POST", headers: { origin, "content-type": "application/json" },
-    body: JSON.stringify({ pollId: "poll-1", aspirantId: "candidate-1", ...extra }),
+    body: JSON.stringify({ pollId: "poll-1", aspirantId: "candidate-1", turnstileToken: "challenge-token", ...extra }),
   });
 }
 
@@ -22,6 +23,7 @@ describe("account-based voting", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mocks.requireVoter.mockResolvedValue({ uid: "real-voter" });
+    mocks.verifyChallenge.mockResolvedValue(undefined);
     mocks.getDb.mockReturnValue({ collection: (collection: string) => ({ doc: (id: string) => ({ collection, id }) }), runTransaction: mocks.runTransaction });
     mocks.runTransaction.mockImplementation((callback) => callback({ get: mocks.get, create: mocks.create, update: mocks.update }));
     mocks.get.mockImplementation(async (ref) => {
@@ -35,6 +37,7 @@ describe("account-based voting", () => {
     mocks.requireVoter.mockRejectedValue(new HttpError(401, "Sign in with Google before submitting your vote."));
     expect((await POST(request())).status).toBe(401);
     expect(mocks.getDb).not.toHaveBeenCalled();
+    expect(mocks.verifyChallenge).not.toHaveBeenCalled();
   });
 
   it("rejects administrators before reading or writing ballots or vote totals", async () => {
@@ -53,6 +56,7 @@ describe("account-based voting", () => {
 
   it("uses the verified account identity and ignores client-supplied identity or position", async () => {
     expect((await POST(request({ uid: "forged", voterId: "forged", position: "Governor" }))).status).toBe(201);
+    expect(mocks.verifyChallenge).toHaveBeenCalledWith("challenge-token", "localhost");
     expect(mocks.create).toHaveBeenCalledWith(
       { collection: "votes", id: ballotId("poll-1", "MCA", accountVoterId("real-voter")) },
       expect.objectContaining({ pollId: "poll-1", aspirantId: "candidate-1", position: "MCA", identityVersion: "firebase-v1" }),
@@ -60,6 +64,29 @@ describe("account-based voting", () => {
     expect(mocks.update).toHaveBeenCalledTimes(1);
     const record = mocks.create.mock.calls[0][1];
     expect(record).not.toHaveProperty("email"); expect(record).not.toHaveProperty("name");
+  });
+
+  it("checks Turnstile against the requested hostname instead of the internal listening address", async () => {
+    const response = await POST(new NextRequest("http://0.0.0.0:3000/api/votes", {
+      method: "POST", headers: { host: "polls.example.com:3000", origin: "http://polls.example.com:3000", "content-type": "application/json" },
+      body: JSON.stringify({ pollId: "poll-1", aspirantId: "candidate-1", turnstileToken: "challenge-token" }),
+    }));
+    expect(response.status).toBe(201);
+    expect(mocks.verifyChallenge).toHaveBeenCalledWith("challenge-token", "polls.example.com");
+  });
+
+  it.each([undefined, "", "x".repeat(2049)])("rejects a missing or malformed challenge token before accessing the database", async (turnstileToken) => {
+    expect((await POST(request({ turnstileToken }))).status).toBe(400);
+    expect(mocks.verifyChallenge).not.toHaveBeenCalled();
+    expect(mocks.getDb).not.toHaveBeenCalled();
+  });
+
+  it.each([403, 503])("does not record a vote when human verification returns %s", async (status) => {
+    mocks.verifyChallenge.mockRejectedValue(new HttpError(status, "Human verification failed."));
+    expect((await POST(request())).status).toBe(status);
+    expect(mocks.getDb).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("rejects an existing account ballot inside the same transaction without incrementing totals", async () => {

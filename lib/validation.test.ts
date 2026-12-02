@@ -34,7 +34,12 @@ describe("request validation", () => {
   });
 
   it("requires both vote identifiers", () => {
-    expect(() => voteSchema.parse({ pollId: "", aspirantId: "candidate-1" })).toThrow();
+    expect(() => voteSchema.parse({ pollId: "", aspirantId: "candidate-1", turnstileToken: "token" })).toThrow();
+  });
+
+  it("requires human verification for a valid ballot", () => {
+    expect(() => voteSchema.parse({ pollId: "poll-1", aspirantId: "candidate-1" })).toThrow();
+    expect(voteSchema.parse({ pollId: "poll-1", aspirantId: "candidate-1", turnstileToken: "token" }).turnstileToken).toBe("token");
   });
 
   it("normalizes valid contact messages", () => {

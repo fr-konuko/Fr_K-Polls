@@ -32,6 +32,7 @@ export const aspirantCreateSchema = z.object({
 export const voteSchema = z.object({
   pollId: safeText(128),
   aspirantId: safeText(128),
+  turnstileToken: safeText(2048),
 });
 
 export const sessionSchema = z.object({ idToken: safeText(10_000) });
