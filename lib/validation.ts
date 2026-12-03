@@ -2,6 +2,7 @@ import { z } from "zod";
 import { POSITIONS } from "./types";
 import type { Position } from "./types";
 import { locationError, resolveLocation } from "./kenya-locations";
+import { isCandidateImageUrl } from "./candidate-images";
 
 const safeText = (maximum: number) => z.string().trim().min(1).max(maximum);
 export const pollDeadlineSchema = z.iso.datetime({ offset: true }).refine(
@@ -48,8 +49,8 @@ export const aspirantCreateSchema = z.object({
     .trim()
     .max(2_000)
     .refine(
-      (value) => value === "" || /^https:\/\//i.test(value),
-      "Image URL must use HTTPS",
+      (value) => value === "" || isCandidateImageUrl(value),
+      "Use a public HTTPS photo URL or a hosted /aspirants/ image path.",
     )
     .default(""),
 });

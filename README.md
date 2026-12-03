@@ -111,6 +111,32 @@ without local hostnames.
 
 Official setup: https://developers.cloudflare.com/turnstile/get-started/
 
+## Aspirant photos
+
+Aspirant photos can use public HTTPS URLs or hosted paths such as
+`/aspirants/candidate-id.jpg`. Hosted paths are served from the website's own
+origin, so they work without contacting an external social-media image server.
+Only image filenames within `/aspirants/` with JPG, JPEG, PNG, or WebP extensions
+are accepted. Missing or failed images display the candidate's initials.
+
+To copy existing Facebook CDN photos for one poll into the project:
+
+```powershell
+node scripts/host-aspirant-photos.mjs --poll=POLL_ID
+```
+
+This downloads JPEGs and records a migration plan in
+`data/aspirant-photo-migration.json`; it does not change the poll. Deploy the
+assets and hosted-path support first, then switch the saved URLs:
+
+```powershell
+node scripts/host-aspirant-photos.mjs --poll=POLL_ID --apply --site=https://your-site.example
+```
+
+The migration verifies the deployed file hashes and rechecks the existing photo
+URLs inside a transaction. It changes only photo URLs, preserving votes and
+candidate identities.
+
 ## Poll closing times
 
 Every new poll requires a future closing time. Admin date/time fields use Nairobi

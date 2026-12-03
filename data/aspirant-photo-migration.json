@@ -1,0 +1,30 @@
+{
+  "projectId": "frk-polls-722ba",
+  "pollId": "19GudhN99rCkGwEZWPoX",
+  "photos": [
+    {
+      "aspirantId": "2nbLlYGmDaocAXiGfQcb",
+      "name": "Paul Abuor",
+      "path": "/aspirants/2nbLlYGmDaocAXiGfQcb.jpg",
+      "sourceHost": "scontent.fnbo11-1.fna.fbcdn.net",
+      "sourceUrlSha256": "9aaccb1c2871cb03505fe1932639a89cf820bf4640ce6c5e47b564bfaabcd138",
+      "sha256": "f91d093d814733e606cb170653cac758ee701107d6953f410b7de572528ac730"
+    },
+    {
+      "aspirantId": "3M5O0dVuLyktd4Kl33Wa",
+      "name": "Nelson Adoko",
+      "path": "/aspirants/3M5O0dVuLyktd4Kl33Wa.jpg",
+      "sourceHost": "scontent.fnbo11-1.fna.fbcdn.net",
+      "sourceUrlSha256": "35d706ac243863acf79aaba53c1f8edb999f5e2f64e2f040142f3b3eb89bc94b",
+      "sha256": "dccdc4ef48f259cf693d16f33c7c01eeb7b9d37de4199316b675793e39c07e05"
+    },
+    {
+      "aspirantId": "sR5jqyhAnEhEXxgUV8LV",
+      "name": "Frank Ochieng",
+      "path": "/aspirants/sR5jqyhAnEhEXxgUV8LV.jpg",
+      "sourceHost": "scontent.fnbo11-1.fna.fbcdn.net",
+      "sourceUrlSha256": "18baa46bd5bfa967afadeae82f8584bd2e7b3fa1f8d941bf176fab2537badfc3",
+      "sha256": "546029f09a9511331337288aa8bfb8b6a483151e38150d7482ae6ce02bfea956"
+    }
+  ]
+}

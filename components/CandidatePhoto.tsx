@@ -1,14 +1,18 @@
+"use client";
+
+import { useState } from "react";
+
 interface CandidatePhotoProps {
   name: string;
   url?: string;
 }
 
 export function CandidatePhoto({ name, url }: CandidatePhotoProps) {
-  if (url) {
-    // External candidate images are admin-validated HTTPS URLs. Keeping them
-    // unoptimized avoids granting arbitrary remote hosts access to the image proxy.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (url && failedUrl !== url) {
+    // Serve hosted assets directly; external images do not use the image proxy.
     // eslint-disable-next-line @next/next/no-img-element
-    return <img className="candidate-photo" src={url} alt="" referrerPolicy="no-referrer" />;
+    return <img className="candidate-photo" src={url} alt="" width={64} height={64} referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} />;
   }
 
   return (

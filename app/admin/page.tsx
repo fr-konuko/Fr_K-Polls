@@ -342,8 +342,8 @@ export default async function AdminPage({
                   </select>
                 </label>
               )}
-              <label htmlFor="candidate-image">Candidate photo URL <span className="field-hint">Optional · Use a public HTTPS image link.</span>
-                <input id="candidate-image" name="imageUrl" type="url" maxLength={2000} />
+              <label htmlFor="candidate-image">Candidate photo URL <span className="field-hint">Optional · Use a public HTTPS image link or a hosted /aspirants/ image path.</span>
+                <input id="candidate-image" name="imageUrl" type="text" inputMode="url" maxLength={2000} />
               </label>
               <button className="button-primary">Add candidate</button>
             </form>
