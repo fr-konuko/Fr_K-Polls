@@ -5,6 +5,7 @@ import { getAdminDb } from "@/lib/firebase/admin";
 import { HttpError } from "@/lib/http";
 import { serializeAspirant, serializePoll } from "@/lib/serialize";
 import type { Poll, PollResults } from "@/lib/types";
+import { effectivePoll, isPollOpen } from "@/lib/poll-time";
 
 const PUBLIC_POLLS_TAG = "public-polls";
 const project = process.env.FIREBASE_PROJECT_ID ?? "default";
@@ -25,8 +26,8 @@ const readPublicPolls = unstable_cache(async () => {
 }, ["public-polls-v1", project], { revalidate: 10, tags: [PUBLIC_POLLS_TAG] });
 
 export async function getPublicPolls(includeClosed: boolean) {
-  const polls = await readPublicPolls();
-  return includeClosed ? polls : polls.filter((poll) => poll.status === "active");
+  const polls = (await readPublicPolls()).map((poll) => effectivePoll(poll));
+  return includeClosed ? polls : polls.filter((poll) => isPollOpen(poll));
 }
 
 async function readPublicPollResults(pollId: string) {
@@ -49,8 +50,9 @@ async function readPublicPollResults(pollId: string) {
 
 export async function getPublicPollResults(pollId: string) {
   // Bind the poll to both the cache key and tag, so polls never share totals.
-  return unstable_cache(async () => readPublicPollResults(pollId),
+  const result = await unstable_cache(async () => readPublicPollResults(pollId),
     ["public-poll-results-v1", project, pollId], { revalidate: 10, tags: [resultTag(pollId)] })();
+  return { ...result, poll: effectivePoll(result.poll) };
 }
 
 export function invalidatePublicPolls(pollId?: string) {

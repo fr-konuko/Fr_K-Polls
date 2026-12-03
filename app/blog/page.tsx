@@ -22,7 +22,12 @@ export default function BlogPage() {
         <aside className="guide-aside"><h2>In this guide</h2><nav aria-label="Guide sections">{guides.map((guide, index) => <a key={guide.title} href={"#guide-" + index}>{guide.title}</a>)}</nav><p>Need help with something else?</p><Link href="/contact">Contact the team</Link></aside>
         <div className="guide-articles">{guides.map((guide, index) => (
           <article id={"guide-" + index} key={guide.title}><p className="eyebrow">{"0" + (index + 1)}</p><h2>{guide.title}</h2><p>{guide.text}</p>{guide.link && <Link href={guide.link}>{guide.label}</Link>}</article>
-        ))}</div>
+        ))}
+          <article id="location-data"><h2>About electoral area data</h2>
+            <p>Find polls by region, county, constituency, or County Assembly Ward. These are electoral wards, not administrative locations or sub-locations. Regions group counties by former province. You can browse all wards within a selected county or region without choosing a constituency. Choosing a ward fills in its constituency, county, and region; changing a parent resets the smaller areas.</p>
+            <p>Location names and electoral codes are adapted from <a href="https://github.com/davidamunga/kenya-locations">kenya-locations</a>, with source data credited to IEBC and KNBS, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The dataset follows the IEBC 2012 boundary set. We retain only names, codes, parent relationships, and former-province mappings; administrative sub-county and demographic fields are omitted.</p>
+          </article>
+        </div>
       </div>
     </main>
   );

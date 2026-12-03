@@ -30,6 +30,10 @@ export async function POST(request: NextRequest) {
       if (!pollDocument.exists || pollDocument.get("status") !== "active") {
         throw new HttpError(409, "This poll is no longer open.");
       }
+      const deadline = pollDocument.get("endsAt");
+      if (!deadline || typeof deadline.toMillis !== "function" || !(deadline.toMillis() > Date.now())) {
+        throw new HttpError(409, "This poll has reached its closing time.");
+      }
       if (!aspirantDocument.exists || aspirantDocument.get("pollId") !== input.pollId) {
         throw new HttpError(400, "The selected aspirant does not belong to this poll.");
       }
@@ -40,6 +44,9 @@ export async function POST(request: NextRequest) {
       const voteDocument = await transaction.get(voteRef);
       if (voteDocument.exists) {
         throw new HttpError(409, `You already voted for ${candidatePosition} in this poll.`);
+      }
+      if (!(deadline.toMillis() > Date.now())) {
+        throw new HttpError(409, "This poll has reached its closing time.");
       }
 
       transaction.create(voteRef, {

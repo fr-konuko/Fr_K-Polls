@@ -27,7 +27,7 @@ describe("account-based voting", () => {
     mocks.getDb.mockReturnValue({ collection: (collection: string) => ({ doc: (id: string) => ({ collection, id }) }), runTransaction: mocks.runTransaction });
     mocks.runTransaction.mockImplementation((callback) => callback({ get: mocks.get, create: mocks.create, update: mocks.update }));
     mocks.get.mockImplementation(async (ref) => {
-      if (ref.collection === "polls") return { exists: true, get: () => "active" };
+      if (ref.collection === "polls") return { exists: true, get: (key: string) => key === "endsAt" ? { toMillis: () => Date.now() + 60_000 } : "active" };
       if (ref.collection === "aspirants") return { exists: true, get: (key: string) => key === "pollId" ? "poll-1" : "MCA" };
       return { exists: false };
     });
@@ -100,6 +100,29 @@ describe("account-based voting", () => {
     mocks.get.mockResolvedValue({ exists: true, get: () => "closed" });
     expect((await POST(request())).status).toBe(409);
     expect(mocks.create).not.toHaveBeenCalled(); expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it.each(["expired", "exact", "missing"])("rejects a %s deadline inside the vote transaction without recording a vote", async (condition) => {
+    const original = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((ref) => ref.collection === "polls" ? {
+      exists: true, get: (key: string) => key === "endsAt"
+        ? condition === "missing" ? undefined : { toMillis: () => condition === "exact" ? Date.now() : 0 }
+        : "active",
+    } : original(ref));
+    expect((await POST(request())).status).toBe(409);
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("rechecks the deadline if it passes while the transaction reads the ballot", async () => {
+    const original = mocks.get.getMockImplementation()!;
+    const toMillis = vi.fn().mockReturnValueOnce(Date.now() + 60_000).mockReturnValue(0);
+    mocks.get.mockImplementation((ref) => ref.collection === "polls" ? {
+      exists: true, get: (key: string) => key === "endsAt" ? { toMillis } : "active",
+    } : original(ref));
+    expect((await POST(request())).status).toBe(409);
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("still rejects candidates from another poll", async () => {

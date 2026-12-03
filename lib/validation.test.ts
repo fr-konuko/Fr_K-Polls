@@ -13,13 +13,21 @@ describe("request validation", () => {
         name: "  County poll  ",
         description: "  Public opinion  ",
         position: "Senator",
+        endsAt: "2099-12-06T00:00:00+03:00",
+        location: { countyCode: "044" },
       }),
     ).toEqual({
       name: "County poll",
       description: "Public opinion",
       position: "Senator",
       status: "draft",
+      endsAt: "2099-12-06T00:00:00+03:00",
+      location: { province: "Nyanza", countyCode: "044", constituencyCode: "", wardCode: "" },
     });
+  });
+
+  it.each([undefined, "", "invalid", "2020-01-01T00:00:00Z", "2099-12-06T00:00"])("requires a future closing time with timezone: %s", (endsAt) => {
+    expect(pollCreateSchema.safeParse({ name: "Poll", position: "MCA", endsAt, location: { countyCode: "044", constituencyCode: "253", wardCode: "1261" } }).success).toBe(false);
   });
 
   it("rejects non-HTTPS candidate images", () => {

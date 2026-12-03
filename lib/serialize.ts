@@ -1,5 +1,6 @@
 import type { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import { POSITIONS, type Aspirant, type Poll, type PollStatus, type Position } from "@/lib/types";
+import { readLocation } from "@/lib/kenya-locations";
 
 function iso(value: unknown): string | null {
   if (value && typeof (value as Timestamp).toDate === "function") {
@@ -18,7 +19,9 @@ export function serializePoll(doc: DocumentSnapshot): Poll {
     ...(position ? { position } : {}),
     status: (data.status ?? "active") as PollStatus,
     createdAt: iso(data.createdAt),
+    endsAt: iso(data.endsAt),
     closedAt: iso(data.closedAt),
+    location: readLocation(data.location),
   };
 }
 

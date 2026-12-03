@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/davidamunga/kenya-locations",
+  "revision": "872ce6b74e75a0c1962884132ecad627e24b81ce",
+  "retrievedAt": "2026-12-03T12:51:15.637Z",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "kenya-locations (https://github.com/DavidAmunga/kenya-locations), with data from the Independent Electoral and Boundaries Commission (IEBC) and the Kenya National Bureau of Statistics (KNBS).",
+  "boundarySet": "IEBC 2012",
+  "adaptations": "Retained only names, electoral codes, parent links, and county former-province mappings. Excluded administrative sub-county and demographic data."
+}

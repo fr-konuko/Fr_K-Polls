@@ -10,7 +10,7 @@ vi.mock("@/lib/firebase/admin", () => ({ getAdminDb: () => ({ collection: (name:
 
 import { getPublicPollResults, getPublicPolls, invalidatePublicPolls } from "./public-polls";
 
-const poll = (id: string, status = "active") => ({ id, exists: true, data: () => ({ name: id, status }) });
+const poll = (id: string, status = "active", endsAt = "2099-01-01T00:00:00Z") => ({ id, exists: true, data: () => ({ name: id, status, endsAt: { toDate: () => new Date(endsAt) } }) });
 
 describe("public poll cache boundaries", () => {
   beforeEach(() => {
@@ -58,5 +58,14 @@ describe("public poll cache boundaries", () => {
   it("expires a changed poll and shared lists immediately instead of serving stale admin changes", () => {
     invalidatePublicPolls("poll-a");
     expect(mocks.revalidate.mock.calls).toEqual([["public-polls", { expire: 0 }], ["public-poll:poll-a", { expire: 0 }]]);
+  });
+
+  it("closes expired polls in both lists and result details without requiring a database write", async () => {
+    const expired = poll("expired", "active", "2020-01-01T00:00:00Z");
+    mocks.polls.mockResolvedValue({ docs: [expired, poll("future")] });
+    mocks.poll.mockResolvedValue(expired);
+    expect((await getPublicPolls(false)).map((value) => value.id)).toEqual(["future"]);
+    expect((await getPublicPolls(true))[0]).toMatchObject({ id: "expired", status: "closed" });
+    expect((await getPublicPollResults("expired")).poll.status).toBe("closed");
   });
 });

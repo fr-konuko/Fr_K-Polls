@@ -1,4 +1,4 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
@@ -8,12 +8,16 @@ import { CandidatePhoto } from "@/components/CandidatePhoto";
 import { getAdminDb } from "@/lib/firebase/admin";
 import { serializeAspirant, serializePoll } from "@/lib/serialize";
 import { addAspirantToPoll } from "@/lib/admin-polls";
-import { aspirantCreateSchema, pollCreateSchema, pollUpdateSchema } from "@/lib/validation";
+import { aspirantCreateSchema, pollCreateSchema, pollLocationSchema, pollUpdateSchema } from "@/lib/validation";
 import { POSITIONS } from "@/lib/types";
 import { DeletePollForm } from "@/components/DeletePollForm";
 import { DeleteAspirantForm } from "@/components/DeleteAspirantForm";
 import { PollVoteLink } from "@/components/PollVoteLink";
 import { invalidatePublicPolls } from "@/lib/public-polls";
+import { effectivePoll, nairobiDeadline, nairobiInputValue } from "@/lib/poll-time";
+import { PollCountdown } from "@/components/PollCountdown";
+import { PollLocationFields } from "@/components/LocationFields";
+import { locationFormInput, locationLabel } from "@/lib/kenya-locations";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +28,12 @@ async function createPoll(formData: FormData) {
     name: formData.get("name"),
     description: formData.get("description"),
     position: formData.get("position"),
+    endsAt: nairobiDeadline(formData.get("endsAt")),
+    location: locationFormInput(formData),
   });
   const reference = await getAdminDb().collection("polls").add({
     ...input,
+    endsAt: Timestamp.fromDate(new Date(input.endsAt)),
     createdAt: FieldValue.serverTimestamp(),
   });
   revalidatePath("/admin");
@@ -82,6 +89,10 @@ async function setPollStatus(formData: FormData) {
   const poll = await pollRef.get();
   if (!poll.exists) throw new Error("Poll not found.");
 
+  if (status === "active" && (!poll.get("endsAt") || poll.get("endsAt").toMillis() <= Date.now())) {
+    throw new Error("Set a future closing time before publishing or reopening this poll.");
+  }
+
   if (status === "active" && poll.get("status") === "draft") {
     if (!poll.get("position")) throw new Error("Add a position before publishing this poll.");
     const aspirants = await db.collection("aspirants").where("pollId", "==", pollId).limit(1).get();
@@ -98,6 +109,44 @@ async function setPollStatus(formData: FormData) {
   revalidatePath("/vote");
   revalidatePath("/results");
   if (status === "active") redirect("/admin?tab=published&poll=" + pollId);
+}
+
+async function setPollDeadline(formData: FormData) {
+  "use server";
+  await requireAdminPage();
+  const pollId = String(formData.get("pollId") ?? "");
+  const { endsAt } = pollUpdateSchema.parse({ endsAt: nairobiDeadline(formData.get("endsAt")) });
+  const reference = getAdminDb().collection("polls").doc(pollId);
+  await getAdminDb().runTransaction(async (transaction) => {
+    const poll = await transaction.get(reference);
+    if (!poll.exists || poll.get("status") === "archived") throw new Error("Poll is unavailable.");
+    // Extending an expired deadline keeps voting closed until explicitly reopened.
+    const expired = poll.get("status") === "active" && (!poll.get("endsAt") || poll.get("endsAt").toMillis() <= Date.now());
+    transaction.update(reference, {
+      endsAt: Timestamp.fromDate(new Date(endsAt!)),
+      ...(expired ? { status: "closed", closedAt: poll.get("endsAt") ?? FieldValue.serverTimestamp() } : {}),
+    });
+  });
+  invalidatePublicPolls(pollId);
+  revalidatePath("/admin");
+}
+
+async function setPollLocation(formData: FormData) {
+  "use server";
+  await requireAdminPage();
+  const pollId = String(formData.get("pollId") ?? "");
+  const db = getAdminDb();
+  const reference = db.collection("polls").doc(pollId);
+  await db.runTransaction(async (transaction) => {
+    const poll = await transaction.get(reference);
+    if (!poll.exists || poll.get("status") === "archived") throw new Error("Poll is unavailable.");
+    const position = POSITIONS.find((item) => item === poll.get("position"));
+    if (!position) throw new Error("Set the poll position before its location.");
+    const location = pollLocationSchema(position).parse(locationFormInput(formData));
+    transaction.update(reference, { location });
+  });
+  invalidatePublicPolls(pollId);
+  revalidatePath("/admin");
 }
 
 async function deletePoll(formData: FormData) {
@@ -150,7 +199,7 @@ export default async function AdminPage({
   await requireAdminPage();
   const db = getAdminDb();
   const pollSnapshot = await db.collection("polls").orderBy("createdAt", "desc").limit(100).get();
-  const polls = pollSnapshot.docs.map(serializePoll);
+  const polls = pollSnapshot.docs.map(serializePoll).map((poll) => effectivePoll(poll));
   const params = await searchParams;
   const activeTab = params.tab === "published" ? "published" : "drafts";
   const visiblePolls = polls.filter((poll) =>
@@ -191,11 +240,10 @@ export default async function AdminPage({
           <label htmlFor="poll-description">Short description <span className="field-hint">Optional · Explain who or what this poll is about.</span>
             <textarea id="poll-description" name="description" maxLength={500} />
           </label>
-          <label htmlFor="poll-position">Position
-            <select id="poll-position" name="position" required defaultValue="">
-              <option value="" disabled>Select a position</option>
-              {POSITIONS.map((position) => <option key={position}>{position}</option>)}
-            </select>
+          <PollLocationFields />
+          <label htmlFor="poll-ends-at">Voting closes
+            <span className="field-hint">Date and time in Nairobi (EAT, UTC+3). Voting stops automatically.</span>
+            <input id="poll-ends-at" name="endsAt" type="datetime-local" required />
           </label>
           <p className="muted">New polls are saved as drafts until you publish them.</p>
           <button className="button-primary">Create draft</button>
@@ -210,7 +258,7 @@ export default async function AdminPage({
           {!visiblePolls.length && <div className="empty-panel"><strong>No {activeTab} polls</strong><p>{activeTab === "drafts" ? "Create a draft to prepare your next ballot." : "Published polls will appear here once you open voting."}</p></div>}
           {visiblePolls.map((poll) => (
             <Link className={selectedPoll?.id === poll.id ? "admin-poll is-selected" : "admin-poll"} aria-current={selectedPoll?.id === poll.id ? "page" : undefined} href={`/admin?tab=${activeTab}&poll=${poll.id}`} key={poll.id}>
-              <span><strong>{poll.name}</strong><br /><small>{poll.status === "active" ? "Published · Live" : poll.status}</small></span>
+              <span><strong>{poll.name}</strong><br /><small>{poll.status === "active" ? "Published · Live" : poll.status} · {locationLabel(poll.location)}</small></span>
               <span className="pill">{poll.position || "Multiple positions"}</span>
             </Link>
           ))}
@@ -248,6 +296,23 @@ export default async function AdminPage({
               <DeletePollForm action={deletePoll} pollId={selectedPoll.id} pollName={selectedPoll.name} />
             </div>
           </div>
+          <PollCountdown poll={selectedPoll} />
+          <p className="poll-location-label">{locationLabel(selectedPoll.location)}</p>
+          {selectedPoll.status !== "archived" && selectedPoll.position && <details className="poll-filters">
+            <summary>Edit electoral area</summary>
+            <form className="stack poll-filter-fields" action={setPollLocation}>
+              <input type="hidden" name="pollId" value={selectedPoll.id} />
+              <PollLocationFields key={`${selectedPoll.id}:${JSON.stringify(selectedPoll.location)}`} position={selectedPoll.position} initialLocation={selectedPoll.location} />
+              <button className="button-secondary">Save electoral area</button>
+            </form>
+          </details>}
+          {selectedPoll.status !== "archived" && <form className="stack" action={setPollDeadline}>
+            <input type="hidden" name="pollId" value={selectedPoll.id} />
+            <label htmlFor="selected-poll-ends-at">Closing time (Nairobi / EAT)
+              <input key={`${selectedPoll.id}:${selectedPoll.endsAt}`} id="selected-poll-ends-at" name="endsAt" type="datetime-local" required defaultValue={nairobiInputValue(selectedPoll.endsAt)} />
+            </label>
+            <button className="button-secondary">Update closing time</button>
+          </form>}
           <PollVoteLink key={selectedPoll.id} pollId={selectedPoll.id} pollName={selectedPoll.name} />
           {selectedPoll.status !== "active" && (
             <p className="muted">This link accepts votes only while the poll is published and open.</p>

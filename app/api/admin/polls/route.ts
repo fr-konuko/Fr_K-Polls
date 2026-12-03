@@ -1,4 +1,4 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
 import { getAdminDb } from "@/lib/firebase/admin";
@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
     const input = pollCreateSchema.parse(await request.json());
     const reference = await getAdminDb().collection("polls").add({
       ...input,
+      endsAt: Timestamp.fromDate(new Date(input.endsAt)),
       createdAt: FieldValue.serverTimestamp(),
     });
     invalidatePublicPolls();
