@@ -37,7 +37,7 @@ export function SiteHeader() {
         <Link className="brand" href="/" aria-label="JR Africa home" onClick={closeNavigation}><BrandLogo preload /></Link>
         <nav className={isMobileNavOpen ? "site-nav is-open" : "site-nav"} id="primary-navigation" aria-label="Primary navigation">
           {[{ href: "/", label: "Home" }, { href: "/vote", label: "Vote" }, { href: "/results", label: "Results" }, { href: "/reports", label: "Reports" }].map((link) => {
-            const active = pathname === link.href;
+            const active = pathname === link.href || (link.href === "/vote" && pathname.startsWith("/vote/"));
             return <Link className={active ? "nav-link is-active" : "nav-link"} href={link.href} aria-current={active ? "page" : undefined} key={link.href} onClick={closeNavigation}>{link.label}</Link>;
           })}
           <details className="nav-resources" ref={resources} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }} onKeyDown={(event) => { if (event.key === "Escape") { event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}>

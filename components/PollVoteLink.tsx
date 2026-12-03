@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { ShareIcon, type ShareChannel } from "@/components/ShareIcon";
+import { pollVoteHref } from "@/lib/poll-links";
 
 export function PollVoteLink({ pollId, pollName = "this poll" }: { pollId: string; pollName?: string }) {
   const [shareUrl, setShareUrl] = useState("");
@@ -12,7 +13,7 @@ export function PollVoteLink({ pollId, pollName = "this poll" }: { pollId: strin
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const linkInput = useRef<HTMLInputElement>(null);
-  const href = `/vote?poll=${encodeURIComponent(pollId)}`;
+  const href = pollVoteHref(pollId);
   const title = `Vote in ${pollName} · JR Africa`;
   const text = `${title}: ${shareUrl}`;
 

@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { StatusMessage } from "@/components/StatusMessage";
 import type { Aspirant, Poll, PollResults } from "@/lib/types";
 import { BrandLogo } from "@/components/BrandLogo";
+import { PollCountdown } from "@/components/PollCountdown";
+import { PollPicker } from "@/components/PollPicker";
+import { locationLabel } from "@/lib/kenya-locations";
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url);
@@ -62,31 +65,19 @@ export function ReportsClient() {
   return (
     <section>
       <div className="report-toolbar">
-        <label className="select-field" htmlFor="report-poll">
-          <span>Select a poll</span>
-          <select
-            id="report-poll"
-            value={pollId}
-            onChange={(event) => {
-              setLoading(true);
+        <PollPicker id="report-poll" polls={polls} value={pollId} label="Select a poll" onChange={(nextId) => {
+              setLoading(Boolean(nextId));
+              setReport(null);
               setMessage("");
-              setPollId(event.target.value);
-            }}
-          >
-            {!polls.length && <option value="">No published reports</option>}
-            {polls.map((poll) => (
-              <option value={poll.id} key={poll.id}>
-                {poll.name}{poll.status === "closed" ? " · Closed" : " · Live"}
-              </option>
-            ))}
-          </select>
-        </label>
+              setPollId(nextId);
+            }} />
         <button className="button button-primary" type="button" onClick={() => window.print()} disabled={!report}>
           Print or save as PDF
         </button>
       </div>
 
       <StatusMessage message={message} />
+      {report && report.poll.id === pollId && <PollCountdown poll={report.poll} />}
 
       {loading && <div className="empty-panel"><span>Loading report…</span></div>}
 
@@ -106,6 +97,7 @@ export function ReportsClient() {
               <div className="report-brand"><BrandLogo /></div>
               <span className="eyebrow">JR Africa · Poll report</span>
               <h2>{report.poll.name}</h2>
+              <p className="poll-location-label">{locationLabel(report.poll.location)}</p>
               {report.poll.description && <p>{report.poll.description}</p>}
             </div>
             <span className="report-status">{report.poll.status}</span>

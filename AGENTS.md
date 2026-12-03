@@ -7,3 +7,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Commit and push cadence
+
+The user wants changes delivered in smaller batches. After roughly 8–10 completed,
+meaningful user-requested changes, run the appropriate checks, commit, and push to
+the configured branch without waiting for another push request. Keep related work
+together and use descriptive commit messages. Do not accumulate a larger batch.

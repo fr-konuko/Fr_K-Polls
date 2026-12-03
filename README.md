@@ -55,6 +55,12 @@ Open http://localhost:3000 for the public site.
 
 ## Voter sign-in
 
+`/vote` lists every matching open poll beneath the electoral-area filters. Each
+**View poll** link opens `/vote/[pollId]`, where that poll's candidates, countdown,
+verification, and voting controls appear. Shared links and sign-in returns use
+the individual poll page. Older `/vote?poll=...` links redirect there and preserve
+an optional candidate selection. Opening a poll never submits a vote.
+
 The public `/login` page uses Firebase Google sign-in. After the Google popup
 returns, the browser sends its ID token to `/api/voter/session`. The server checks
 the token signature, revocation, provider, verified email, and recent sign-in,
@@ -104,6 +110,65 @@ add `localhost` to a separate development widget, and set
 without local hostnames.
 
 Official setup: https://developers.cloudflare.com/turnstile/get-started/
+
+## Poll closing times
+
+Every new poll requires a future closing time. Admin date/time fields use Nairobi
+time (EAT, UTC+3); the database stores a Firestore `endsAt` timestamp. Administrators
+can update the deadline from the selected poll. An expired poll stays closed when
+its deadline is extended until the administrator explicitly reopens it.
+
+Vote transactions reject submissions at or after the deadline, even if the browser
+has an older ballot open. Public APIs and admin views treat expired active polls as
+closed without requiring a scheduled job. Published results remain available.
+
+The homepage shows only the open poll with the nearest closing time. Its list
+refreshes every 10 seconds; the countdown ticks locally every second and switches
+to the next known poll when a deadline passes. Live countdowns also appear on the
+voting, results, reports, and selected admin poll views.
+
+To backfill missing deadlines on existing active/draft polls, first preview:
+
+```powershell
+node scripts/set-poll-deadlines.mjs --deadline=2026-12-06T00:00:00+03:00
+```
+
+Add `--apply` to save the listed changes. This example is midnight at the end of
+Saturday, 5 December 2026 in Nairobi. The script preserves existing deadlines,
+closed/archived polls, candidates, and votes. It requires Firebase Admin credentials
+from `.env.local` or Application Default Credentials.
+
+## Electoral areas and finding polls
+
+New polls select the appropriate electoral area: President is nationwide; Governor,
+Senator, and Women Representative use a county; MP uses a constituency; MCA uses a
+County Assembly Ward. These are electoral wards, not administrative locations or
+sub-locations. Former provinces are optional regional groupings.
+
+The server validates codes and parent relationships and derives the former
+province from the county. Changing a parent dropdown clears its children. Polls
+save electoral codes so identically named wards remain distinct. Dropdowns show
+every area within the narrowest selected parent: no constituency selection is
+needed to browse all wards in a county or region. Selecting a constituency or
+ward directly fills in its parent areas. Existing polls
+can be assigned an area through **Edit electoral area** in admin.
+
+Vote, Results, and Reports include **Find a specific poll**, with Region, County,
+Constituency, and Ward dropdown filters. The Region label groups counties by
+former province. They narrow the existing public API list (currently the latest 100 poll
+documents); they do not add Firestore reads or restrict who may vote. More-specific
+filters match polls tagged to that electoral level. Nationwide or unassigned
+legacy polls are available when filters are cleared.
+
+The bundled snapshot contains 47 counties, 290 constituencies, 1,450 County Assembly
+Wards, and eight former-province groupings. Provenance and CC BY 4.0 attribution are
+in `data/README.md` and `data/kenya-locations-source.json`. Public attribution is on
+`/blog#location-data`. Refresh with `node scripts/import-kenya-locations.mjs` and
+review the changes before publishing; this is not a live IEBC service.
+
+`node scripts/set-current-poll-areas.mjs` previews explicit assignments for the
+known Rongo and North Kamagambo polls. Add `--apply` to save missing area fields
+when the exact title and position still match; votes and deadlines are preserved.
 
 ## Create an administrator
 

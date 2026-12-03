@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useVoterAuth } from "@/components/VoterAuth";
 import { StatusMessage } from "@/components/StatusMessage";
+import { pollVoteHref } from "@/lib/poll-links";
 
 export function VoterLogin() {
   const { user, loading, busy, error, signIn } = useVoterAuth();
@@ -12,11 +13,8 @@ export function VoterLogin() {
   const router = useRouter();
   const poll = params.get("poll")?.slice(0, 128);
   const candidate = params.get("candidate")?.slice(0, 128);
-  const query = new URLSearchParams();
-  if (poll) query.set("poll", poll);
-  if (poll && candidate) query.set("candidate", candidate);
-  const destination = "/vote" + (query.size ? `?${query}` : "");
-  const back = poll ? `/vote?poll=${encodeURIComponent(poll)}` : "/vote";
+  const destination = poll ? pollVoteHref(poll, candidate) : "/vote";
+  const back = poll ? pollVoteHref(poll) : "/vote";
 
   useEffect(() => { if (user && !busy) router.replace(destination); }, [user, busy, router, destination]);
 

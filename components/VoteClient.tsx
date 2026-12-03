@@ -10,7 +10,11 @@ import { PollVoteLink } from "@/components/PollVoteLink";
 import { CheckIcon } from "@/components/Icons";
 import { StatusMessage } from "@/components/StatusMessage";
 import { VoteVerification } from "@/components/VoteVerification";
-import type { Aspirant, Poll, PollResults } from "@/lib/types";
+import { PollCountdown } from "@/components/PollCountdown";
+import { isPollOpen } from "@/lib/poll-time";
+import { useClock } from "@/lib/use-clock";
+import { locationLabel } from "@/lib/kenya-locations";
+import type { Aspirant, PollResults } from "@/lib/types";
 import { POSITIONS } from "@/lib/types";
 
 class RequestError extends Error {
@@ -26,13 +30,11 @@ async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export function VoteClient() {
+export function VoteClient({ pollId, initialResults }: { pollId: string; initialResults: PollResults }) {
   const { user, loading: authLoading, busy: authBusy, refresh } = useVoterAuth();
   const uid = user?.uid;
   const router = useRouter();
-  const [polls, setPolls] = useState<Poll[]>([]);
-  const [pollId, setPollId] = useState("");
-  const [data, setData] = useState<PollResults | null>(null);
+  const [data, setData] = useState<PollResults>(initialResults);
   const [votedPositions, setVotedPositions] = useState<string[]>([]);
   const [votedAspirants, setVotedAspirants] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -45,27 +47,8 @@ export function VoteClient() {
   const requestGeneration = useRef(0);
   const [statusIdentity, setStatusIdentity] = useState<string | null>(null);
   const statusCurrent = statusIdentity === (uid ?? "guest") && data?.poll.id === pollId;
-
-  useEffect(() => {
-    getJson<{ polls: Poll[] }>("/api/polls")
-      .then(({ polls: nextPolls }) => {
-        setPolls(nextPolls);
-        const requested = new URLSearchParams(window.location.search).get("poll");
-        if (requested && !nextPolls.some((poll) => poll.id === requested)) {
-          setMessage("The linked poll is not open for voting or is no longer available. Choose an active poll to continue.");
-          setTone("error");
-          setLoading(false);
-          return;
-        }
-        setPollId(requested || nextPolls[0]?.id || "");
-        if (!nextPolls.length) setLoading(false);
-      })
-      .catch((error: Error) => {
-        setMessage(error.message);
-        setTone("error");
-        setLoading(false);
-      });
-  }, []);
+  const now = useClock();
+  const pollOpen = !!data && now !== null && isPollOpen(data.poll, now);
 
   useEffect(() => {
     ++requestGeneration.current;
@@ -89,7 +72,7 @@ export function VoteClient() {
           url.searchParams.delete("candidate");
           window.history.replaceState(null, "", url);
           const candidate = results.aspirants.find((item) => item.id === requestedCandidate);
-          if (candidate && !status.votedPositions.includes(candidate.position)) {
+          if (candidate && isPollOpen(results.poll) && !status.votedPositions.includes(candidate.position)) {
             setTurnstileToken("");
             setPendingCandidate(candidate);
             confirmation.current?.showModal();
@@ -162,46 +145,23 @@ export function VoteClient() {
 
   return (
     <section className="poll-workspace ballot-workspace" aria-label="Voting ballot">
-      <div className={`ballot-poll-control${polls.length === 1 && pollId ? " is-single-poll" : ""}`}>
-        <div>
-          <span className="ballot-open-label"><span aria-hidden="true" />{pollId ? "Voting is open" : "Public opinion poll"}</span>
-          <h2>{data?.poll.name ?? (loading ? "Loading open polls…" : "Choose a poll")}</h2>
-          {data?.poll.description && <p>{data.poll.description}</p>}
-          {data && <p className="ballot-poll-meta">{aspirantCount} {aspirantCount === 1 ? "aspirant" : "aspirants"}</p>}
-        </div>
-        {(polls.length > 1 || !pollId) && <label className="select-field" htmlFor="poll">
-          <span>Choose your poll</span>
-          <select
-            id="poll"
-            value={pollId}
-            disabled={Boolean(busy)}
-            onChange={(event) => {
-              setData(null);
-              setLoading(true);
-              setMessage("");
-              setVotedPositions([]);
-              setVotedAspirants({});
-              setPollId(event.target.value);
-              const url = new URL(window.location.href);
-              url.searchParams.set("poll", event.target.value);
-              url.searchParams.delete("candidate");
-              window.history.replaceState(null, "", url);
-            }}
-          >
-            {!polls.length && <option value="">No active polls</option>}
-            {polls.length > 0 && !pollId && <option value="" disabled>Select an active poll</option>}
-            {polls.map((poll) => <option value={poll.id} key={poll.id}>{poll.name}</option>)}
-          </select>
-        </label>}
+      <div className="ballot-poll-control">
+        {data && <div className="ballot-poll-summary">
+          <span className="ballot-open-label">{pollOpen ? "Voting is open" : "Voting is closed"}</span>
+          <div className="ballot-poll-heading-row">
+            <div className="ballot-poll-heading-copy">
+              <h2>{data.poll.name}</h2>
+              {data.poll.description && <p>{data.poll.description}</p>}
+            </div>
+            <PollCountdown poll={data.poll} />
+          </div>
+          <p className="poll-location-label">{locationLabel(data.poll.location)}</p>
+          <p className="ballot-poll-meta">{aspirantCount} {aspirantCount === 1 ? "aspirant" : "aspirants"}</p>
+        </div>}
       </div>
       <StatusMessage message={message} tone={tone} />
       {loading && <div className="ballot-loading" role="status"><strong>Preparing your ballot…</strong><p>Loading aspirants and checking your voting status.</p></div>}
-      {!loading && !polls.length && (
-        <div className="empty-panel">
-          <strong>No open polls right now</strong>
-          <p>There are no active polls right now. Check back shortly.</p>
-        </div>
-      )}
+      {now !== null && !pollOpen && <p className="notice notice-info">Voting has closed for this poll. <Link href={`/results?poll=${encodeURIComponent(pollId)}`}>View results</Link> or <Link href="/vote">find another poll</Link>.</p>}
       {data && groups.size > 0 && !loading && (
           <div className="ballot-main">
             {[...groups.entries()].map(([position, aspirants], positionIndex) => {
@@ -215,7 +175,7 @@ export function VoteClient() {
                   </header>
                   <ul className="ballot-candidate-list" aria-labelledby={`ballot-position-title-${positionIndex}`}>
                     {aspirants.map((aspirant) => <li key={aspirant.id}><BallotCandidate aspirant={aspirant} completed={voted} selected={votedAspirantId === aspirant.id}
-                      disabled={Boolean(busy) || authLoading || authBusy || !statusCurrent} busy={busy === aspirant.id}
+                      disabled={!pollOpen || Boolean(busy) || authLoading || authBusy || !statusCurrent} busy={busy === aspirant.id}
                       onSelect={() => {
                         if (!user) {
                           router.push(`/login?poll=${encodeURIComponent(pollId)}&candidate=${encodeURIComponent(aspirant.id)}`);
@@ -233,7 +193,7 @@ export function VoteClient() {
       )}
       {completedCount > 0 && <Link className="ballot-results-link" href={`/results?poll=${encodeURIComponent(pollId)}`}>View poll results</Link>}
       {data && !loading && groups.size === 0 && <div className="empty-panel"><strong>No candidates are listed</strong><p>Please check back later or choose another open poll.</p></div>}
-      {pollId && <PollVoteLink key={pollId} pollId={pollId} pollName={polls.find((poll) => poll.id === pollId)?.name} />}
+      <PollVoteLink key={pollId} pollId={pollId} pollName={data.poll.name} />
       <dialog ref={confirmation} className="poll-share-dialog confirm-vote-dialog" aria-labelledby="confirm-vote-title" onClose={() => setPendingCandidate(null)}>
         <p className="eyebrow">Review your selection</p>
         <h2 id="confirm-vote-title">Confirm your vote</h2>
@@ -243,7 +203,7 @@ export function VoteClient() {
           <div className="confirmation-candidate"><CandidatePhoto name={pendingCandidate.name} url={pendingCandidate.imageUrl} /><div><strong>{pendingCandidate.name}</strong><span>{pendingCandidate.position}</span></div></div>
           <p className="confirmation-note">Your choice will be recorded for this position. You cannot change it after confirming.</p>
           {user && <VoteVerification key={`${pollId}:${user.uid}:${pendingCandidate.id}`} onToken={setTurnstileToken} />}
-          <div className="dialog-actions"><button type="button" className="button-secondary" onClick={() => confirmation.current?.close()}>Go back</button><button type="button" className="button-primary" disabled={!user || authBusy || !statusCurrent || Boolean(busy) || !turnstileToken} onClick={() => { const candidate = pendingCandidate; const token = turnstileToken; setTurnstileToken(""); confirmation.current?.close(); void vote(candidate, token); }}>Confirm vote</button></div>
+          <div className="dialog-actions"><button type="button" className="button-secondary" onClick={() => confirmation.current?.close()}>Go back</button><button type="button" className="button-primary" disabled={!pollOpen || !user || authBusy || !statusCurrent || Boolean(busy) || !turnstileToken} onClick={() => { const candidate = pendingCandidate; const token = turnstileToken; setTurnstileToken(""); confirmation.current?.close(); void vote(candidate, token); }}>Confirm vote</button></div>
         </>}
       </dialog>
     </section>

@@ -5,6 +5,9 @@ import Link from "next/link";
 import { CandidatePhoto } from "@/components/CandidatePhoto";
 import { ChartIcon } from "@/components/Icons";
 import { StatusMessage } from "@/components/StatusMessage";
+import { PollCountdown } from "@/components/PollCountdown";
+import { PollPicker } from "@/components/PollPicker";
+import { locationLabel } from "@/lib/kenya-locations";
 import type { Aspirant, Poll, PollResults } from "@/lib/types";
 
 async function getJson<T>(url: string): Promise<T> {
@@ -78,32 +81,20 @@ export function ResultsClient() {
           <span className="control-label">Selected poll</span>
           <strong>{data?.poll.name ?? (loading ? "Loading the latest…" : "No published poll")}</strong>
           <p>{data?.poll.description || "Select a poll to explore its results."}</p>
+          {data && <p className="poll-location-label">{locationLabel(data.poll.location)}</p>}
         </div>
-        <label className="select-field" htmlFor="results-poll">
-          <span>Change poll</span>
-          <select
-            id="results-poll"
-            value={pollId}
-            onChange={(event) => {
+        <PollPicker id="results-poll" polls={polls} value={pollId} label="Change poll" onChange={(nextId) => {
               setData(null);
               setLastUpdated("");
               setMessage("");
-              setPollId(event.target.value);
-            }}
-          >
-            {!polls.length && <option value="">No published results</option>}
-            {polls.map((poll) => (
-              <option value={poll.id} key={poll.id}>
-                {poll.name}{poll.status === "closed" ? " · Closed" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+              setPollId(nextId);
+            }} />
       </div>
 
       <StatusMessage message={message} />
       {pollId && !data && !message && <p className="notice notice-info" role="status">Loading poll results…</p>}
       {data && <>
+        <PollCountdown poll={data.poll} />
         <div className="result-summary" aria-label="Results overview">
           <div className="metric"><span>Selections recorded</span><strong>{data.aspirants.reduce((total, aspirant) => total + aspirant.votes, 0).toLocaleString()}</strong></div>
           <div className="metric"><span>Candidates</span><strong>{data.aspirants.length}</strong></div>

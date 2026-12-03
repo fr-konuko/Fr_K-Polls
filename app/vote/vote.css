@@ -1,12 +1,38 @@
 .vote-page { max-width:860px; }
 .ballot-page-heading h1 { margin:0 0 1.25rem; font-size:1.75rem; }
 .ballot-workspace { gap:1.25rem; }
-.ballot-poll-control { display:grid; grid-template-columns:minmax(0,1fr) minmax(12rem,16rem); align-items:center; gap:1.25rem; padding-bottom:1rem; border-bottom:1px solid var(--line); }
-.ballot-poll-control.is-single-poll { grid-template-columns:1fr; }
+.ballot-back-link { display:inline-block; margin-bottom:1rem; font-size:.8125rem; text-decoration:none; }
+.poll-directory { display:grid; gap:1.25rem; }
+.poll-directory-results { --poll-columns:minmax(8rem,1fr) minmax(9rem,1.3fr) 11rem 5rem; min-width:0; overflow-x:auto; }
+.poll-directory-column-headings { display:grid; min-width:40rem; grid-template-columns:var(--poll-columns); gap:.85rem; padding:.5rem calc(1rem + 1px); color:var(--muted); font-size:.75rem; font-weight:650; }
+.poll-directory-column-headings>span:last-child { padding-left:calc(.9rem + 1px); text-align:left; }
+.poll-directory-column-headings>span:nth-child(3) { padding-left:calc(24px + .35rem); }
+.poll-directory-list { display:grid; min-width:40rem; gap:1rem; margin:0; padding:0; list-style:none; }
+.poll-directory-card { display:grid; grid-template-columns:var(--poll-columns); gap:.85rem; padding:1rem; align-items:center; border:1px solid var(--line); border-radius:.5rem; background:var(--paper); }
+.poll-directory-card h2,.poll-directory-description { display:-webkit-box; min-width:0; margin:0; overflow:hidden; overflow-wrap:anywhere; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-height:1.45; }
+.poll-directory-card h2 { font-size:1rem; }
+.poll-directory-description { color:#000; font-size:.8125rem; }
+:root[data-theme="dark"] .poll-directory-description { color:var(--ink); }
+.poll-directory-card>.poll-countdown { margin:0; }
+.poll-directory-card .poll-countdown-value { color:var(--green); font-size:.875rem; }
+:root[data-theme="dark"] .poll-directory-card .poll-countdown-value { color:var(--green); }
+.poll-directory-card .poll-live-dot::before,.poll-directory-card .poll-live-dot::after { background:#2563eb; }
+.poll-directory-card .poll-countdown-caption { display:none; }
+.poll-directory-card>.button { width:100%; justify-content:flex-start; min-height:1.875rem; padding:.25rem .9rem; font-size:.8125rem; white-space:nowrap; }
+.ballot-poll-control { display:grid; grid-template-columns:minmax(0,1fr); gap:1.5rem; padding-bottom:1.25rem; border-bottom:1px solid var(--line); }
+.ballot-poll-summary { display:grid; gap:.35rem; }
+.ballot-poll-summary .poll-countdown { margin:0; }
+.ballot-poll-heading-row { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; }
+.ballot-poll-heading-copy { display:grid; min-width:0; flex:1; gap:.25rem; }
+.ballot-poll-heading-row>.poll-countdown { flex-shrink:0; }
+.ballot-poll-heading-row .poll-countdown-caption { white-space:nowrap; }
+@media (max-width:480px) { .ballot-poll-heading-row { flex-direction:column; align-items:flex-start; } }
 .ballot-open-label { display:flex; margin-bottom:.4rem; align-items:center; gap:.4rem; color:var(--green); font-size:.75rem; }
 .ballot-open-label>span { width:.4rem; height:.4rem; border-radius:50%; background:currentColor; }
 .ballot-poll-control h2 { margin:0; font-size:1.2rem; overflow-wrap:anywhere; }
 .ballot-poll-control p { margin:.4rem 0 0; color:var(--muted); font-size:.8125rem; }
+.ballot-poll-summary>p { margin:0; }
+.ballot-poll-heading-copy>p { margin:0; }
 .ballot-poll-control .ballot-poll-meta { font-size:.75rem; }
 .ballot-main { display:grid; min-width:0; gap:1.5rem; }
 .ballot-position { min-width:0; }
