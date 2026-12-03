@@ -1,0 +1,6 @@
+Tool: built-in image_gen (edit), transparent_background=true
+Input: public/jr-africa-survey-phone-umoja.png
+Saved output: public/jr-africa-survey-phone-umoja-v2.png
+
+Final prompt:
+Use case: precise-object-edit / text-localization. Edit this transparent phone-and-hand homepage illustration. Change ONLY the font size of the main survey question, whose exact text is 'What should our community prioritise?': make its letters 25% smaller (75% of their present size). Preserve the same dark navy, font family, bold weight, left alignment, and top-left anchor. Keep the question in two lines, with 'What should our community' on the first and 'prioritise?' on the second, fitting naturally at the reduced font size. Preserve all wording verbatim. Keep the small JR Africa logo, 'Umoja Community Survey' title, 'Question 1 of 3' label, progress bar, four answer choices, Continue button, and all their sizes and positions exactly as in the reference. Preserve the hand, wrist, phone outline, angle, lighting, status bar, square framing, and fully transparent exterior. Do not redesign or move any other elements. Output a high-quality transparent PNG at the original canvas dimensions.

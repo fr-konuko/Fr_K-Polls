@@ -34,10 +34,9 @@ export default function HomePage() {
               <path transform="scale(1000)" d={heroShape} />
             </svg>
             <div className="landing-phone-cutout">
-              <Image src="/jr-africa-survey-phone-hand-angled.png" alt="A hand holding a phone at an angle, displaying a JR Africa community survey asking which local issue should be prioritised." width={1254} height={1254} sizes="(max-width: 740px) 110vw, (max-width: 1100px) 55vw, 640px" preload className="landing-phone-image" />
+              <Image src="/jr-africa-survey-phone-boma-tabs.png" alt="A hand holding a phone at an angle, displaying the JR Africa logo, Home and Results tabs, and Boma Community Survey asking which local issue should be prioritised." width={1254} height={1254} sizes="(max-width: 740px) 110vw, (max-width: 1100px) 55vw, 640px" preload className="landing-phone-image" />
             </div>
           </div>
-          <figcaption>Illustrative survey preview</figcaption>
         </figure>
       </section>
 

@@ -1,0 +1,6 @@
+Tool: built-in image_gen (edit), transparent_background=true
+Input: public/jr-africa-survey-phone-umoja-v2.png
+Saved output: public/jr-africa-survey-phone-umoja-tabs.png
+
+Final prompt:
+Use case: precise-object-edit / ui-mockup. Edit the supplied transparent cutout of a hand holding a phone showing Umoja Community Survey. Add exactly two small website navigation tabs, labelled verbatim 'Home' and 'Results', inside the phone screen's header. Place them horizontally to the RIGHT of the existing small JR Africa logo on the same header row, using the existing available white space; keep generous separation between the two labels and modest readable navy sans-serif text. Match the phone screen's perspective. Use simple text tabs with no filled background or large buttons. Keep the logo at its current small size and top-left position. Preserve the 'Umoja Community Survey' title, 'Question 1 of 3', progress bar, the reduced main question, all four choices, orange Continue button, and all their exact current sizes and positions. Preserve the original phone tilt, hand, wrist crop, square composition, lighting, and fully transparent exterior. Make no other changes. Output one high-quality transparent PNG with the same canvas dimensions.

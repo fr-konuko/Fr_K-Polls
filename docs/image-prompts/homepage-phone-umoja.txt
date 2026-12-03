@@ -1,0 +1,6 @@
+Tool: built-in image_gen (edit), transparent_background=true
+Input: public/jr-africa-survey-phone-hand-angled-logo-v2.png
+Saved output: public/jr-africa-survey-phone-umoja.png
+
+Final prompt:
+Use case: text-localization / precise-object-edit. Edit the provided transparent cutout of a hand holding a phone. Add exactly this survey title in the blank white space between the small top-left JR Africa logo and 'Question 1 of 3': 'Umoja Community Survey'. Use exact title case and spelling, dark navy clean bold sans-serif consistent with the existing screen typography. Left-align the title to the survey content margin. Fit the title neatly on two short lines if necessary: 'Umoja Community' on the first and 'Survey' on the second. Match the screen's perspective and keep the title modest enough to fit within the existing blank space. Preserve the current reduced-size top-left JR Africa logo exactly; do not enlarge or move it. Preserve all other text, positions, progress bar, survey options, button, phone shape and tilt, hand, wrist crop, square framing, original lighting, and transparent exterior. Only add that one title; do not change anything else. Output a transparent PNG at the original square canvas size.

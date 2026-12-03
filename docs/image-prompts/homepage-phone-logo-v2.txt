@@ -1,0 +1,6 @@
+Tool: built-in image_gen (edit), transparent_background=true
+Input: public/jr-africa-survey-phone-hand-angled-logo.png
+Saved output: public/jr-africa-survey-phone-hand-angled-logo-v2.png
+
+Final prompt:
+Use case: precise-object-edit. Edit the provided transparent phone-and-hand homepage illustration. Make exactly two changes inside the phone screen: (1) reduce the existing JR Africa red-bracket logo's width AND height to 75% of their current dimensions, anchored at its current top-left position, preserving its aspect ratio, design, colors, and left alignment; (2) completely remove the 'COMMUNITY SURVEY' heading and fill its former area with the matching plain white screen background. Do not replace that heading with any new text. Preserve the current positions of all other screen content, including 'Question 1 of 3', the progress bar, 'What should our community prioritise?', Education, Healthcare, Roads & transport, Water & sanitation, and Continue. Preserve the exact hand, wrist crop, phone silhouette, angle, status bar, lighting, composition, square canvas, and fully transparent exterior. Only the logo scale and removal of that one heading should change. Output a high-quality transparent PNG matching the original canvas.

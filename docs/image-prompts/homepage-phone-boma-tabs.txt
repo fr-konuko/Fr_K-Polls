@@ -1,0 +1,6 @@
+Tool: built-in image_gen (edit), transparent_background=true
+Input: public/jr-africa-survey-phone-umoja-tabs.png
+Saved output: public/jr-africa-survey-phone-boma-tabs.png
+
+Final prompt:
+Use case: precise-object-edit / text-localization. Edit the provided transparent cutout of a hand holding a phone. Replace only the survey title 'Umoja Community Survey' with the exact text 'Boma Community Survey'. Make this title's font about 15% smaller than the existing title (85% of its current size), retaining the same dark navy bold sans-serif style and left alignment. Keep it on two lines: 'Boma Community' followed by 'Survey', anchored to the current title's top-left position, matching the screen perspective. Preserve everything else exactly: the small top-left JR Africa logo, the Home and Results navigation tabs, 'Question 1 of 3', the orange progress bar, the reduced-size question 'What should our community prioritise?', all four answer choices, and the Continue button. Do not change their text, size, or positioning. Preserve phone angle and silhouette, hand and wrist crop, lighting, square canvas, and genuinely transparent exterior. Output a high-quality transparent PNG at the same canvas size.
